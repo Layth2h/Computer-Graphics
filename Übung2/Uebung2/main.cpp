@@ -133,14 +133,8 @@ void reshape(int w, int h)
 // timer callback function
 void timer(int value)
 {
-	///////
-	// UPDATE YOUR VARIABLES HERE ...
-	//
 	g_planetAngle += g_planetAngleIncr;
 	g_moonAngle += g_moonAngleIncr;
-
-	//
-	///////
 
 	// These variables are just for the heaving triangles
 	int size2 = std::min(g_WinWidth, g_WinHeight) / 2;
@@ -171,41 +165,9 @@ void timer(int value)
 	glutTimerFunc(g_iTimerMSecs, timer, 0); // call timer for next iteration
 }
 
-// display callback function for EXERCISE 3
-void displayExercise3(void)
+static void drawPlanets(const Planet &planet, const Planet &moon)
 {
-
 	glClear(GL_COLOR_BUFFER_BIT);
-
-	// start positions (the planets themselves are never changed)
-	CVec2f planetStart = g_planet.getPosition();
-	CVec2f moonStart = g_moon.getPosition();
-
-	// work on copies, so the start positions stay intact
-	Planet planet = g_planet;
-	Planet moon = g_moon;
-
-	if (g_mode == 1)
-	{
-		// test 1: planet rotates around the origin (sun)
-		planet.setPosition(Planet::rotate(planetStart, g_planetAngle));
-	}
-	else if (g_mode == 2)
-	{
-		// test 2: moon rotates around the (fixed) planet
-		moon.setPosition(Planet::rotate(moonStart, planetStart, g_moonAngle));
-	}
-	else
-	{
-		// combined: planet around sun ...
-		planet.setPosition(Planet::rotate(planetStart, g_planetAngle));
-
-		// ... moon first around the planet's start position, then
-		// carried along with the planet around the sun
-		CVec2f moonAroundPlanet = Planet::rotate(moonStart, planetStart, g_moonAngle);
-		moon.setPosition(Planet::rotate(moonAroundPlanet, g_planetAngle));
-	}
-
 	g_sun.draw();
 	planet.draw();
 	moon.draw();
@@ -215,55 +177,49 @@ void displayExercise3(void)
 	glutSwapBuffers(); // swap front and back buffer
 }
 
-// display callback function for EXERCISE 4
-void displayExercise4(void)
+// Exercise 3: rotate with 2x2 matrices in ordinary (non-homogeneous) coordinates.
+void displayExercise3(void)
 {
-	glClear(GL_COLOR_BUFFER_BIT);
-
-	///////
-	// remove the lines from "glBegin(...)" to "glEnd();"
-	//
-	// and display your planet data of EXERCISE 4 here
-	// using the HOMOGENEOUS implementation of affine maps.
-	//
-
-	// start positions as homogeneous vectors (x, y, 1)
-	CVec2f planetStart = g_planet.getPosition();
-	CVec3f planetH(planetStart, 1.0f);
-	CVec3f moonH(g_moon.getPosition(), 1.0f);
-
-	// work on copies, so the start positions stay intact
+	const CVec2f planetStart = g_planet.getPosition();
 	Planet planet = g_planet;
 	Planet moon = g_moon;
-
-	// planet around the sun (origin)
-	CMat3f planetMat = Planet::rotationMatrix(g_planetAngle);
-
-	// moon around the planet's start position (one matrix) ...
-	CMat3f moonMat = Planet::rotationMatrix(planetStart, g_moonAngle);
-	// ... then carried along with the planet around the sun
-	moonMat = planetMat * moonMat;
+	const CMat2f planetRotation = CMat2f::rotation2D(g_planetAngle);
+	const CMat2f moonRotation = CMat2f::rotation2D(g_moonAngle);
 
 	if (g_mode == 1)
-		planet.setPosition(CVec2f(planetMat * planetH));	// test: only the planet moves
+		planet.transform(planetRotation);
 	else if (g_mode == 2)
-		moon.setPosition(CVec2f(Planet::rotationMatrix(planetStart, g_moonAngle) * moonH));	// test: moon around fixed planet
+		moon.transform(moonRotation, planetStart);
 	else
 	{
-		planet.setPosition(CVec2f(planetMat * planetH));
-		moon.setPosition(CVec2f(moonMat * moonH));
+		planet.transform(planetRotation);
+		moon.transform(moonRotation, planetStart);
+		moon.transform(planetRotation);
 	}
 
-	g_sun.draw();
-	planet.draw();
-	moon.draw();
+	drawPlanets(planet, moon);
+}
 
-	//
-	///////
+// Exercise 4: compose affine transforms and apply them to homogeneous (x, y, 1) points.
+void displayExercise4(void)
+{
+	const CVec2f planetStart = g_planet.getPosition();
+	Planet planet = g_planet;
+	Planet moon = g_moon;
+	const CMat3f planetRotation = CMat3f::rotation2D(g_planetAngle);
+	const CMat3f moonOrbit = CMat3f::rotation2D(g_moonAngle, planetStart);
 
-	// In double buffer mode the last two lines should always be
-	glFlush();
-	glutSwapBuffers(); // swap front and back buffer
+	if (g_mode == 1)
+		planet.transform(planetRotation);
+	else if (g_mode == 2)
+		moon.transform(moonOrbit);
+	else
+	{
+		planet.transform(planetRotation);
+		moon.transform(planetRotation * moonOrbit);
+	}
+
+	drawPlanets(planet, moon);
 }
 
 void keyboard(unsigned char key, int x, int y)

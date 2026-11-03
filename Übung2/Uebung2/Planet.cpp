@@ -8,7 +8,6 @@
 
 #include "Planet.h"
 #include "glut.h"
-#include <cmath>
 
 //
 // Implement HERE your Bresenham algorithm for circles
@@ -26,51 +25,20 @@ static void plot8(int xm, int ym, int x, int y)
 	glVertex2i(xm - y, ym - x);
 }
 
-CVec2f Planet::rotate(const CVec2f& p, float angle)
+void Planet::transform(const CMat2f &matrix)
 {
-	float a = angle * 3.14159265f / 180.0f;		// degrees -> radians
-	float c = cos(a);
-	float s = sin(a);
-
-	// x' = x*cos - y*sin,  y' = x*sin + y*cos
-	return CVec2f(c * p[0] - s * p[1],
-	              s * p[0] + c * p[1]);
+	position = matrix * position;
 }
 
-// rotating around c = move c to the origin, rotate there, move back
-CVec2f Planet::rotate(const CVec2f& p, const CVec2f& c, float angle)
+void Planet::transform(const CMat2f &matrix, const CVec2f &pivot)
 {
-	CVec2f moved = CVec2f(p[0] - c[0], p[1] - c[1]);
-	CVec2f turned = rotate(moved, angle);
-	return CVec2f(turned[0] + c[0], turned[1] + c[1]);
+	position = pivot + matrix * (position - pivot);
 }
 
-//     | cos -sin 0 |
-// R = | sin  cos 0 |
-//     |  0    0   1 |
-CMat3f Planet::rotationMatrix(float angle)
+void Planet::transform(const CMat3f &matrix)
 {
-	float a = angle * 3.14159265f / 180.0f;		// degrees -> radians
-	float c = cos(a);
-	float s = sin(a);
-
-	CMat3f R = CMat3f::Identity();
-	R(0, 0) = c;	R(0, 1) = -s;
-	R(1, 0) = s;	R(1, 1) =  c;
-	return R;
-}
-
-// T(c) * R * T(-c) written out as one matrix:
-//     | R   c - R*c |
-//     | 0       1   |
-// i.e. the rotation part R stays, only the translation column changes
-CMat3f Planet::rotationMatrix(const CVec2f& c, float angle)
-{
-	CMat3f M = Planet::rotationMatrix(angle);
-
-	M(0, 2) = c[0] - (M(0, 0) * c[0] + M(0, 1) * c[1]);
-	M(1, 2) = c[1] - (M(1, 0) * c[0] + M(1, 1) * c[1]);
-	return M;
+	const CVec3f homogeneousPosition(position, 1.0f);
+	position = CVec2f(matrix * homogeneousPosition);
 }
 
 void Planet::draw() const
@@ -94,13 +62,13 @@ void Planet::draw() const
 	{
 		if (d >= 0)
 		{
-			d += 4 * (2 * (x - y) + 5);	// SE
+			d += 4 * (2 * (x - y) + 5); // SE
 			x++;
 			y--;
 		}
 		else
 		{
-			d += 4 * (2 * x + 3);		// E
+			d += 4 * (2 * x + 3); // E
 			x++;
 		}
 		plot8(xm, ym, x, y);
