@@ -187,6 +187,14 @@ void BresenhamLineFirstOctant(Point p1, Point p2, Color c)
 	}
 }
 
+// Handles shallow slopes: |dy| <= |dx| (slope between -1 and 1).
+// Precondition: p1.x < p2.x (guaranteed by plotLine swap).
+// Directly processes:
+//   - Octant 0 (dy >= 0): moving Right and Up
+//   - Octant 7 (dy < 0) : moving Right and Down
+// Transformed inputs:
+//   - Octant 4 is swapped into Octant 0
+//   - Octant 3 is swapped into Octant 7
 void BresenhamLineLow(Point p1, Point p2, Color c)
 {
 	int dx = p2.x - p1.x;
@@ -222,6 +230,14 @@ void BresenhamLineLow(Point p1, Point p2, Color c)
 	}
 }
 
+// Handles steep slopes: |dy| > |dx| (slope > 1 or < -1).
+// Precondition: p1.y < p2.y (guaranteed by plotLine swap).
+// Directly processes:
+//   - Octant 1 (dx >= 0): moving Up and Right
+//   - Octant 2 (dx < 0) : moving Up and Left
+// Transformed inputs:
+//   - Octant 5 is swapped into Octant 1
+//   - Octant 6 is swapped into Octant 2
 void BresenhamLineHigh(Point p1, Point p2, Color c)
 {
 	int dx = p2.x - p1.x;
