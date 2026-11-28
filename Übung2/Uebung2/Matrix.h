@@ -91,8 +91,11 @@ public:
 		inverseTranslation[0] = -inverseTranslation[0];
 		inverseTranslation[1] = -inverseTranslation[1];
 
-		CMatrix<T, n> translateToOrigin = Identity().setCol(inverseTranslation, n - 1);
-		CMatrix<T, n> translateBack = Identity().setCol(homogeneousPivot, n - 1);
+		CMatrix<T, n> translateToOrigin = Identity();
+		translateToOrigin.setCol(inverseTranslation, n - 1);
+
+		CMatrix<T, n> translateBack = Identity();
+		translateBack.setCol(homogeneousPivot, n - 1);
 
 		return translateBack * rotation2D(angleDegrees) * translateToOrigin;
 	}

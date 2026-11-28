@@ -423,29 +423,29 @@ void display(void)
 	Point p1(0, 0);
 	Point p2(2, 5);
 	Point p4(-2, 5);
-	Point p3(2, -5);
+	Point p3(-4, -4);
 	Point p5(-2, -5);
 	Color cRed(1, 0, 0);
 
-	BresenhamLineFirstOctant(p1, p2, cRed);
-	BresenhamLineLow(p1, p3, cRed);
-	BresenhamLineLow(p1, p5, cRed);
+	// BresenhamLineFirstOctant(p1, p2, cRed);
+	// BresenhamLineLow(p1, p3, cRed);
+	// BresenhamLineLow(p1, p5, cRed);
 
-	BresenhamLineHigh(p1, p2, cRed);
-	BresenhamLineHigh(p1, p4, cRed);
+	// BresenhamLineHigh(p1, p2, cRed);
+	// BresenhamLineHigh(p1, p4, cRed);
 
 	plotLine(p1, p3, cRed);
-	plotLine(p1, p5, cRed);
+	// plotLine(p1, p5, cRed);
 
-	plotLine(p1, p2, cRed);
-	plotLine(p1, p4, cRed);
+	// plotLine(p1, p2, cRed);
+	// plotLine(p1, p4, cRed);
 
-	plotLine(p1, Point(-1, 20), cRed);
+	// plotLine(p1, Point(-1, 20), cRed);
 
-	int r = 15;					  // radius    of the circle
-	Point p(-3, -5);			  // mid-point of the circle
-	Color cBlue(0, 0, 1);		  // color     of the circle
-	BresenhamCircle(p, r, cBlue); // plot the circle
+	int r = 15;			  // radius    of the circle
+	Point p(-3, -5);	  // mid-point of the circle
+	Color cBlue(0, 0, 1); // color     of the circle
+	// BresenhamCircle(p, r, cBlue); // plot the circle
 
 	//
 	// Please, do not change below this point!
