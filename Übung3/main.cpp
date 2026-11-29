@@ -11,6 +11,7 @@
 #include <iostream>
 #include <cstdlib>
 using namespace std;
+#include <cmath>
 
 #include "Point.h"
 #include "Color.h"
@@ -135,9 +136,73 @@ void plotLine(Point p1, Point p2, Color c)
 // Exercise 5: central projection
 //
 // TODO (a) CVec4f projectZ(float fFocus, CVec4f pView)
+
+CVec4f projectZ(float fFocus, CVec4f pView)
+{
+	float factor = fFocus / (fFocus - pView[2]);
+	CVec4f projected;
+	projected[0] = pView[0] * factor;
+	projected[1] = pView[1] * factor;
+	projected[2] = 0.0f;
+	projected[3] = 1.0f;
+	return projected;
+}
 // TODO (b) void   drawProjektedZ(CVec3f Points[8])
-// TODO (c) define at least three cuboids (8 points each)
+int edges[12][2] = {{0, 1}, {1, 2}, {2, 3}, {3, 0}, {4, 5}, {5, 6}, {6, 7}, {7, 4}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
+
+void drawProjektedZ(CVec3f Points[8], Color c)
+{
+	for (int i = 0; i < 12; i++)
+	{
+		int a = edges[i][0]; // first corner of edge i
+		int b = edges[i][1]; // second corner of edge i
+		// convert Points[a] and Points[b] to Point (int pixels)
+		int x1 = round(Points[a][0]);
+		int y1 = round(Points[a][1]);
+		int x2 = round(Points[b][0]);
+		int y2 = round(Points[b][1]);
+		// call plotLine(...)
+		plotLine(Point(x1, y1), Point(x2, y2), c);
+	}
+}
+// (c) three cuboids, 8 corners each.
+// Order: corners 0-3 = bottom square (ymin), 4-7 = top square (ymax),
+// corner i+4 lies directly above corner i. This matches the edges table.
+// All z values are smaller than fFocus (the eye is at z = fFocus).
+float g_fFocus = 40.0f;
+
+// near cuboid, left of the centre: x -20..-10, y -5..5, z 0..10
+CVec3f g_CuboidNear[8] = {
+	CVec3f(-20, -5, 10), CVec3f(-10, -5, 10), CVec3f(-10, -5, 0), CVec3f(-20, -5, 0),
+	CVec3f(-20, 5, 10), CVec3f(-10, 5, 10), CVec3f(-10, 5, 0), CVec3f(-20, 5, 0)};
+
+// far cuboid, centred: x -5..5, y -5..5, z -30..-20
+CVec3f g_CuboidFar[8] = {
+	CVec3f(-5, -5, -20), CVec3f(5, -5, -20), CVec3f(5, -5, -30), CVec3f(-5, -5, -30),
+	CVec3f(-5, 5, -20), CVec3f(5, 5, -20), CVec3f(5, 5, -30), CVec3f(-5, 5, -30)};
+
+// cuboid to the right, lower: x 10..20, y -10..0, z -10..0
+CVec3f g_CuboidSide[8] = {
+	CVec3f(10, -10, 0), CVec3f(20, -10, 0), CVec3f(20, -10, -10), CVec3f(10, -10, -10),
+	CVec3f(10, 0, 0), CVec3f(20, 0, 0), CVec3f(20, 0, -10), CVec3f(10, 0, -10)};
+
 // TODO (d) void   drawQuader(CVec3f Cuboid[8], float fFocus, Color c)
+void drawQuader(CVec3f Cuboid[8], float fFocus, Color c)
+{
+	CVec3f projected[8];
+
+	for (int i = 0; i < 8; i++)
+	{
+		// 1. CVec4f aus Cuboid[i] bauen, mit w = 1
+		CVec4f p = projectZ(fFocus, CVec4f(Cuboid[i], 1));
+		// 2. projectZ(fFocus, ...) aufrufen
+		// 3. x und y des Ergebnisses in projected[i] speichern
+		projected[i] = CVec3f(p[0], p[1], 0);
+	}
+
+	// 4. drawProjektedZ(projected, c) aufrufen
+	drawProjektedZ(projected, c);
+}
 //
 
 void display(void)
@@ -150,8 +215,10 @@ void display(void)
 	// Draw the scene here.
 	//
 
-	// temporary test line, remove once the cuboids are drawn
-	plotLine(Point(-10, -10), Point(10, 5), Color(1, 0, 0));
+	// temporary test for (b), remove once drawQuader works
+	drawQuader(g_CuboidNear, g_fFocus, Color(1, 0, 0));
+	drawQuader(g_CuboidFar, g_fFocus, Color(0, 1, 0));
+	drawQuader(g_CuboidSide, g_fFocus, Color(0, 0, 1));
 
 	//
 	// Please, do not change below this point!
