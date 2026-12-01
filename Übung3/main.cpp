@@ -135,7 +135,6 @@ void plotLine(Point p1, Point p2, Color c)
 //
 // Exercise 5: central projection
 //
-// TODO (a) CVec4f projectZ(float fFocus, CVec4f pView)
 
 CVec4f projectZ(float fFocus, CVec4f pView)
 {
@@ -147,7 +146,6 @@ CVec4f projectZ(float fFocus, CVec4f pView)
 	projected[3] = 1.0f;
 	return projected;
 }
-// TODO (b) void   drawProjektedZ(CVec3f Points[8])
 int edges[12][2] = {{0, 1}, {1, 2}, {2, 3}, {3, 0}, {4, 5}, {5, 6}, {6, 7}, {7, 4}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
 
 void drawProjektedZ(CVec3f Points[8], Color c)
@@ -186,7 +184,6 @@ CVec3f g_CuboidSide[8] = {
 	CVec3f(10, -10, 0), CVec3f(20, -10, 0), CVec3f(20, -10, -10), CVec3f(10, -10, -10),
 	CVec3f(10, 0, 0), CVec3f(20, 0, 0), CVec3f(20, 0, -10), CVec3f(10, 0, -10)};
 
-// TODO (d) void   drawQuader(CVec3f Cuboid[8], float fFocus, Color c)
 void drawQuader(CVec3f Cuboid[8], float fFocus, Color c)
 {
 	CVec3f projected[8];
@@ -203,7 +200,36 @@ void drawQuader(CVec3f Cuboid[8], float fFocus, Color c)
 	// 4. drawProjektedZ(projected, c) aufrufen
 	drawProjektedZ(projected, c);
 }
-//
+/////////////////////////////////////////////////////////////////
+// #Exersice 6
+////////////////////////////////////////////////////////////////
+
+CMat4f getTransform(CVec4f ViewOrigin, CVec4f ViewDir, CVec4f ViewUp)
+{
+	// 1. z_v = -ViewDir, normalisiert
+	CVec4f zv = (-ViewDir).normalized();
+
+	// 2. y_v = ViewUp, normalisiert
+	CVec4f yv = (ViewUp).normalized();
+
+	// 3. x_v = y_v × z_v (crossH), normalisiert
+	CVec4f xv = yv.crossH(zv).normalized();
+
+	// 4. y_v neu berechnen: z_v × x_v (falls ViewUp nicht senkrecht war)
+	yv = zv.crossH(xv).normalized();
+
+	// 5. w-Komponenten setzen: Achsen w = 0, Ursprung w = 1
+	zv[3] = 0;
+	ViewOrigin[3] = 1;
+	// 6. Matrix bauen: mit Identity() starten, dann setCol(..., 0..3)
+	CMat4f M = CMat4f::Identity();
+	M.setCol(xv, 0);
+	M.setCol(xv, 0);		 // Spalte 0: x-Achse der Kamera
+	M.setCol(yv, 1);		 // Spalte 1: y-Achse der Kamera
+	M.setCol(zv, 2);		 // Spalte 2: z-Achse der Kamera
+	M.setCol(ViewOrigin, 3); // Spalte 3: Ursprung der Kamera
+	return M;
+}
 
 void display(void)
 {
@@ -216,9 +242,9 @@ void display(void)
 	//
 
 	// temporary test for (b), remove once drawQuader works
-	drawQuader(g_CuboidNear, g_fFocus, Color(1, 0, 0));
-	drawQuader(g_CuboidFar, g_fFocus, Color(0, 1, 0));
-	drawQuader(g_CuboidSide, g_fFocus, Color(0, 0, 1));
+	// drawQuader(g_CuboidNear, g_fFocus, Color(1, 0, 0));
+	// drawQuader(g_CuboidFar, g_fFocus, Color(0, 1, 0));
+	// drawQuader(g_CuboidSide, g_fFocus, Color(0, 0, 1));
 
 	//
 	// Please, do not change below this point!
@@ -252,6 +278,16 @@ void display(void)
 int main(int argc, char **argv)
 {
 	glutInit(&argc, argv);
+	//////////////////////////////////
+	CVec4f origin(0, 0, 0); // Punkt
+	origin[3] = 1;			// w = 1
+	CVec4f dir(0, 0, -1);	// Richtung, w ist automatisch 0
+	CVec4f up(0, 1, 0);		// Richtung, w ist automatisch 0
+
+	CMat4f T = getTransform(origin, dir, up);
+	for (int i = 0; i < 4; i++)
+		cout << "Spalte " << i << ": " << T.getCol(i) << endl;
+	//////////////////////////////////
 	glutInitWindowSize(g_WinWidth, g_WinHeight);
 	glutCreateWindow("Computer graphics exercise 5: central projection (WS25/26)");
 
