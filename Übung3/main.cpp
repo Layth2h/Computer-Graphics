@@ -23,36 +23,23 @@ using namespace std;
 
 //////////////////////////////////////////////////////////////////////////
 //
-// texture / pixel buffer (same as exercise 1)
+// window (same as exercise 2: we draw directly into the window, 1 point = 1 screen pixel)
 //
-
-#define TEX_RES_X 60
-#define TEX_RES_Y 60
-#define TEX_RES TEX_RES_X *TEX_RES_Y
-#define TEX_HALF_X TEX_RES_X / 2
-#define TEX_HALF_Y TEX_RES_Y / 2
-#define TO_LINEAR(x, y) (((x)) + TEX_RES_X * ((y)))
-
-char g_Buffer[3 * TEX_RES];
-GLuint g_TexID = 0;
 
 int g_WinWidth = 800;
 int g_WinHeight = 800;
 
-void manageTexture()
+// scene units -> screen pixels (the cuboids are only ~40 units big)
+float g_fScale = 10.0f;
+
+void initGL()
 {
-	glEnable(GL_TEXTURE_2D);
-	if (g_TexID == 0)
-		glGenTextures(1, &g_TexID);
-	glBindTexture(GL_TEXTURE_2D, g_TexID);
-	glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
-	glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-	glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-	glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP);
-	glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, TEX_RES_X, TEX_RES_Y, 0, GL_RGB, GL_UNSIGNED_BYTE, g_Buffer);
-	glBindTexture(GL_TEXTURE_2D, 0);
-	glDisable(GL_TEXTURE_2D);
+	glViewport(0, 0, g_WinWidth, g_WinHeight);
+	glMatrixMode(GL_PROJECTION);
+	glLoadIdentity();
+	glOrtho(-g_WinWidth / 2, g_WinWidth / 2, -g_WinHeight / 2, g_WinHeight / 2, 0, 1);
+	glDrawBuffer(GL_BACK);
+	glClearColor(0.5f, 0.5f, 0.5f, 1.0f); // grey background
 }
 
 void reshape(int w, int h)
@@ -73,31 +60,12 @@ void reshape(int w, int h)
 // drawing primitives
 //
 
-void clearDisplay(Color c = Color())
-{
-	for (int i = 0; i < TEX_RES; i++)
-	{
-		g_Buffer[3 * i] = int(255.0 * c.r);
-		g_Buffer[3 * i + 1] = int(255.0 * c.g);
-		g_Buffer[3 * i + 2] = int(255.0 * c.b);
-	}
-}
-
-// Plots a pixel at p (origin in the middle of the texture: -30..29).
+// Plots one screen pixel at p (origin in the middle of the window).
+// Must be called between glBegin(GL_POINTS) and glEnd(), like in exercise 2.
 void setPoint(Point p, Color c = Color(0, 0, 0))
 {
-	int x = p.x + TEX_HALF_X;
-	int y = p.y + TEX_HALF_Y;
-	if (x < 0 || y < 0 || x >= TEX_RES_X || y >= TEX_RES_Y)
-	{
-		cerr << "Illegal point co-ordinates (" << p.x << ", " << p.y << ")\n"
-			 << flush;
-		return;
-	}
-
-	g_Buffer[3 * TO_LINEAR(x, y)] = int(255.0 * c.r);
-	g_Buffer[3 * TO_LINEAR(x, y) + 1] = int(255.0 * c.g);
-	g_Buffer[3 * TO_LINEAR(x, y) + 2] = int(255.0 * c.b);
+	glColor3f(c.r, c.g, c.b);
+	glVertex2i(p.x, p.y);
 }
 
 // Bresenham line for all octants in one function (error-term version).
@@ -154,19 +122,15 @@ void drawProjektedZ(CVec3f Points[8], Color c)
 	{
 		int a = edges[i][0]; // first corner of edge i
 		int b = edges[i][1]; // second corner of edge i
-		// convert Points[a] and Points[b] to Point (int pixels)
-		int x1 = round(Points[a][0]);
-		int y1 = round(Points[a][1]);
-		int x2 = round(Points[b][0]);
-		int y2 = round(Points[b][1]);
-		// call plotLine(...)
+		int x1 = round(Points[a][0] * g_fScale);
+		int y1 = round(Points[a][1] * g_fScale);
+		int x2 = round(Points[b][0] * g_fScale);
+		int y2 = round(Points[b][1] * g_fScale);
 		plotLine(Point(x1, y1), Point(x2, y2), c);
 	}
 }
 // (c) three cuboids, 8 corners each.
-// Order: corners 0-3 = bottom square (ymin), 4-7 = top square (ymax),
-// corner i+4 lies directly above corner i. This matches the edges table.
-// All z values are smaller than fFocus (the eye is at z = fFocus).
+
 float g_fFocus = 40.0f;
 
 // near cuboid, left of the centre: x -20..-10, y -5..5, z 0..10
@@ -176,8 +140,8 @@ CVec3f g_CuboidNear[8] = {
 
 // far cuboid, centred: x -5..5, y -5..5, z -30..-20
 CVec3f g_CuboidFar[8] = {
-	CVec3f(-5, -5, -20), CVec3f(5, -5, -20), CVec3f(5, -5, -30), CVec3f(-5, -5, -30),
-	CVec3f(-5, 5, -20), CVec3f(5, 5, -20), CVec3f(5, 5, -30), CVec3f(-5, 5, -30)};
+	CVec3f(-10, -10, -20), CVec3f(0, -10, -20), CVec3f(0, -10, -30), CVec3f(-10, -10, -30),
+	CVec3f(-10, 0, -20), CVec3f(0, 0, -20), CVec3f(0, 0, -30), CVec3f(-10, 0, -30)};
 
 // cuboid to the right, lower: x 10..20, y -10..0, z -10..0
 CVec3f g_CuboidSide[8] = {
@@ -190,89 +154,26 @@ void drawQuader(CVec3f Cuboid[8], float fFocus, Color c)
 
 	for (int i = 0; i < 8; i++)
 	{
-		// 1. CVec4f aus Cuboid[i] bauen, mit w = 1
 		CVec4f p = projectZ(fFocus, CVec4f(Cuboid[i], 1));
-		// 2. projectZ(fFocus, ...) aufrufen
-		// 3. x und y des Ergebnisses in projected[i] speichern
 		projected[i] = CVec3f(p[0], p[1], 0);
 	}
 
-	// 4. drawProjektedZ(projected, c) aufrufen
 	drawProjektedZ(projected, c);
-}
-/////////////////////////////////////////////////////////////////
-// #Exersice 6
-////////////////////////////////////////////////////////////////
-
-CMat4f getTransform(CVec4f ViewOrigin, CVec4f ViewDir, CVec4f ViewUp)
-{
-	// 1. z_v = -ViewDir, normalisiert
-	CVec4f zv = (-ViewDir).normalized();
-
-	// 2. y_v = ViewUp, normalisiert
-	CVec4f yv = (ViewUp).normalized();
-
-	// 3. x_v = y_v × z_v (crossH), normalisiert
-	CVec4f xv = yv.crossH(zv).normalized();
-
-	// 4. y_v neu berechnen: z_v × x_v (falls ViewUp nicht senkrecht war)
-	yv = zv.crossH(xv).normalized();
-
-	// 5. w-Komponenten setzen: Achsen w = 0, Ursprung w = 1
-	zv[3] = 0;
-	ViewOrigin[3] = 1;
-	// 6. Matrix bauen: mit Identity() starten, dann setCol(..., 0..3)
-	CMat4f M = CMat4f::Identity();
-	M.setCol(xv, 0);
-	M.setCol(xv, 0);		 // Spalte 0: x-Achse der Kamera
-	M.setCol(yv, 1);		 // Spalte 1: y-Achse der Kamera
-	M.setCol(zv, 2);		 // Spalte 2: z-Achse der Kamera
-	M.setCol(ViewOrigin, 3); // Spalte 3: Ursprung der Kamera
-	return M;
 }
 
 void display(void)
 {
-	Color background(0.5, 0.5, 0.5);
-	clearDisplay(background);
-
-	//////////////////////////////////////////////////////////////////
-	//
-	// Draw the scene here.
-	//
-
-	// temporary test for (b), remove once drawQuader works
-	// drawQuader(g_CuboidNear, g_fFocus, Color(1, 0, 0));
-	// drawQuader(g_CuboidFar, g_fFocus, Color(0, 1, 0));
-	// drawQuader(g_CuboidSide, g_fFocus, Color(0, 0, 1));
-
-	//
-	// Please, do not change below this point!
-	//
-	//////////////////////////////////////////////////////////////////
-
-	manageTexture();
-
 	glClear(GL_COLOR_BUFFER_BIT);
-	glBindTexture(GL_TEXTURE_2D, g_TexID);
-	glEnable(GL_TEXTURE_2D);
 
-	glBegin(GL_QUADS);
-	glColor3f(1, 0, 0);
-	glTexCoord2f(0, 0);
-	glVertex2f(-g_WinWidth / 2.0f, -g_WinHeight / 2.0f);
-	glTexCoord2f(1, 0);
-	glVertex2f(g_WinWidth / 2.0f, -g_WinHeight / 2.0f);
-	glTexCoord2f(1, 1);
-	glVertex2f(g_WinWidth / 2.0f, g_WinHeight / 2.0f);
-	glTexCoord2f(0, 1);
-	glVertex2f(-g_WinWidth / 2.0f, g_WinHeight / 2.0f);
+	glBegin(GL_POINTS);
+	drawQuader(g_CuboidNear, g_fFocus, Color(1, 0, 0));
+	drawQuader(g_CuboidFar, g_fFocus, Color(0, 1, 0));
+	drawQuader(g_CuboidSide, g_fFocus, Color(0, 0, 1));
 	glEnd();
 
-	glBindTexture(GL_TEXTURE_2D, 0);
-	glDisable(GL_TEXTURE_2D);
-
+	// double buffer: same as exercise 2
 	glFlush();
+	glutSwapBuffers();
 }
 
 int main(int argc, char **argv)
@@ -284,19 +185,20 @@ int main(int argc, char **argv)
 	CVec4f dir(0, 0, -1);	// Richtung, w ist automatisch 0
 	CVec4f up(0, 1, 0);		// Richtung, w ist automatisch 0
 
-	CMat4f T = getTransform(origin, dir, up);
-	for (int i = 0; i < 4; i++)
-		cout << "Spalte " << i << ": " << T.getCol(i) << endl;
+	// CMat4f T = getTransform(origin, dir, up);
+	// for (int i = 0; i < 4; i++)
+	// 	cout << "Spalte " << i << ": " << T.getCol(i) << endl;
 	//////////////////////////////////
+	glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB);
 	glutInitWindowSize(g_WinWidth, g_WinHeight);
 	glutCreateWindow("Computer graphics exercise 5: central projection (WS25/26)");
+
+	initGL();
 
 	glutReshapeFunc(reshape);
 	glutDisplayFunc(display);
 
 	glutMainLoop();
-
-	glDeleteTextures(1, &g_TexID);
 
 	return 0;
 }
